@@ -37,6 +37,7 @@ interface AppState {
   candidates: Candidate[]
   reviews: Review[]
   requirements: Requirements
+  customTags: string[]
   loading: boolean
 
   reviewsFor: (candidateId: string) => Review[]
@@ -57,6 +58,8 @@ interface AppState {
     }
   ) => Promise<void>
   saveRequirements: (r: Requirements) => Promise<void>
+  addCustomTag: (tag: string) => Promise<void>
+  removeCustomTag: (tag: string) => Promise<void>
 }
 
 const Ctx = createContext<AppState | null>(null)
@@ -78,6 +81,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [reviews, setReviews] = useState<Review[]>([])
   const [requirements, setRequirements] =
     useState<Requirements>(emptyRequirements)
+  const [customTags, setCustomTags] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -87,7 +91,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setLoading(false)
       }),
       store.subscribeReviews(setReviews),
-      store.subscribeRequirements(setRequirements)
+      store.subscribeRequirements(setRequirements),
+      store.subscribeCustomTags(setCustomTags)
     ]
     return () => unsubs.forEach((u) => u())
   }, [store])
@@ -195,6 +200,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [store]
   )
 
+  const addCustomTag: AppState['addCustomTag'] = useCallback(
+    async (tag) => {
+      const clean = tag.trim()
+      if (!clean) return
+      setCustomTags((prev) =>
+        prev.includes(clean) ? prev : [...prev, clean]
+      )
+      store
+        .addCustomTag(clean)
+        .catch((e) => console.error('addCustomTag failed', e))
+    },
+    [store]
+  )
+
+  const removeCustomTag: AppState['removeCustomTag'] = useCallback(
+    async (tag) => {
+      setCustomTags((prev) => prev.filter((t) => t !== tag))
+      store
+        .removeCustomTag(tag)
+        .catch((e) => console.error('removeCustomTag failed', e))
+    },
+    [store]
+  )
+
   const value: AppState = {
     user,
     setUser,
@@ -204,13 +233,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     candidates,
     reviews,
     requirements,
+    customTags,
     loading,
     reviewsFor,
     myReview,
     scoreFor,
     addCandidate,
     saveReview,
-    saveRequirements
+    saveRequirements,
+    addCustomTag,
+    removeCustomTag
   }
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

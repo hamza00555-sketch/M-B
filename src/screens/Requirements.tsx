@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { Header, Page } from '../components/ui'
-import { allGroups } from '../data/tags'
+import { AddTagField } from '../components/TagPicker'
+import { CUSTOM_GROUP_TITLE, allGroups } from '../data/tags'
 import type { Person, PersonRequirements, Requirements } from '../types'
 
 type TagState = 'none' | 'required' | 'preferred' | 'negative'
@@ -51,7 +52,13 @@ function withTagState(
 }
 
 export default function RequirementsScreen() {
-  const { requirements, saveRequirements } = useApp()
+  const {
+    requirements,
+    saveRequirements,
+    customTags,
+    addCustomTag,
+    removeCustomTag
+  } = useApp()
   const [person, setPerson] = useState<Person>('محمد')
   const [draft, setDraft] = useState<Requirements>(requirements)
 
@@ -74,6 +81,12 @@ export default function RequirementsScreen() {
     <>
       <Header title="متطلبات محمد وبكري" />
       <Page>
+        {/* تنبيه: مشتركة بين الجميع */}
+        <div className="mb-4 rounded-2xl border border-brand-100 bg-brand-50 px-4 py-3 text-sm text-brand-800">
+          هذه المتطلبات <strong>مشتركة بين الأخوات الثلاثة</strong> — أي تعديل
+          هنا يظهر للجميع.
+        </div>
+
         {/* اختيار الشخص */}
         <div className="mb-4 grid grid-cols-2 gap-2">
           {(['محمد', 'بكري'] as Person[]).map((p) => (
@@ -128,6 +141,46 @@ export default function RequirementsScreen() {
             </div>
           </section>
         ))}
+
+        {/* الصفات الإضافية (المخصّصة) — مشتركة للجميع */}
+        <section className="mb-6">
+          <h3 className="mb-3 text-base font-bold text-slate-500">
+            {CUSTOM_GROUP_TITLE}
+          </h3>
+          {customTags.length > 0 && (
+            <div className="mb-3 grid grid-cols-2 gap-2.5">
+              {customTags.map((tag) => {
+                const st = stateOf(draft[person], tag)
+                return (
+                  <div key={tag} className="relative">
+                    <button
+                      onClick={() => cycle(tag)}
+                      className={`w-full rounded-2xl border-2 px-3 py-3 text-base font-bold transition active:scale-95 ${stateStyle[st]}`}
+                    >
+                      {tag}
+                      {st !== 'none' && (
+                        <span className="mt-0.5 block text-xs font-normal opacity-80">
+                          {stateLabel[st]}
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      aria-label={`حذف ${tag}`}
+                      onClick={() => removeCustomTag(tag)}
+                      className="absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-400 shadow-sm active:scale-90"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+          <p className="mb-2 text-sm text-slate-400">
+            أضيفي صفة جديدة تظهر لكل الأخوات وفي تقييم المرشحات:
+          </p>
+          <AddTagField onAdd={(tag) => void addCustomTag(tag)} />
+        </section>
       </Page>
     </>
   )

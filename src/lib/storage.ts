@@ -20,9 +20,12 @@ export interface Store {
   subscribeCandidates(cb: (items: Candidate[]) => void): () => void
   subscribeReviews(cb: (items: Review[]) => void): () => void
   subscribeRequirements(cb: (req: Requirements) => void): () => void
+  subscribeCustomTags(cb: (tags: string[]) => void): () => void
   addCandidate(c: Candidate): Promise<void>
   upsertReview(r: Review): Promise<void>
   setRequirements(r: Requirements): Promise<void>
+  addCustomTag(tag: string): Promise<void>
+  removeCustomTag(tag: string): Promise<void>
 }
 
 // ============================================================
@@ -83,6 +86,10 @@ class LocalStore implements Store {
     return this.subscribe<Requirements>('requirements', emptyRequirements, cb)
   }
 
+  subscribeCustomTags(cb: (tags: string[]) => void) {
+    return this.subscribe<string[]>('customTags', [], cb)
+  }
+
   async addCandidate(c: Candidate) {
     const list = this.read<Candidate[]>('candidates', [])
     this.write('candidates', [...list, c])
@@ -98,6 +105,19 @@ class LocalStore implements Store {
 
   async setRequirements(r: Requirements) {
     this.write('requirements', r)
+  }
+
+  async addCustomTag(tag: string) {
+    const list = this.read<string[]>('customTags', [])
+    if (!list.includes(tag)) this.write('customTags', [...list, tag])
+  }
+
+  async removeCustomTag(tag: string) {
+    const list = this.read<string[]>('customTags', [])
+    this.write(
+      'customTags',
+      list.filter((t) => t !== tag)
+    )
   }
 }
 
@@ -231,6 +251,21 @@ class SupabaseStore implements Store {
     )
   }
 
+  subscribeCustomTags(cb: (tags: string[]) => void) {
+    return this.subscribeTable<
+      { tag: string; created_at: number },
+      string[]
+    >(
+      'mb_custom_tags',
+      (rows) =>
+        rows
+          .slice()
+          .sort((a, b) => a.created_at - b.created_at)
+          .map((r) => r.tag),
+      cb
+    )
+  }
+
   async addCandidate(c: Candidate) {
     const { error } = await this.sb.from('mb_candidates').insert({
       id: c.id,
@@ -266,6 +301,28 @@ class SupabaseStore implements Store {
       data: r,
       updated_at: Date.now()
     })
+    if (error) throw error
+  }
+
+  async addCustomTag(tag: string) {
+    const { error } = await this.sb.from('mb_custom_tags').upsert(
+      {
+        id: newId(),
+        group_code: this.groupCode,
+        tag,
+        created_at: Date.now()
+      },
+      { onConflict: 'group_code,tag', ignoreDuplicates: true }
+    )
+    if (error) throw error
+  }
+
+  async removeCustomTag(tag: string) {
+    const { error } = await this.sb
+      .from('mb_custom_tags')
+      .delete()
+      .eq('group_code', this.groupCode)
+      .eq('tag', tag)
     if (error) throw error
   }
 }

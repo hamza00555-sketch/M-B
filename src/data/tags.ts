@@ -104,10 +104,13 @@ export const allTags: string[] = [
 ]
 
 // لمعرفة المجموعة التي ينتمي لها تاق معيّن (تستخدم في المقارنة)
+// عنوان مجموعة الصفات المخصّصة (التي يضيفها المستخدمون)
+export const CUSTOM_GROUP_TITLE = 'صفات إضافية'
+
 export function groupOfTag(tag: string): string {
   if (personalityTags.includes(tag)) return 'الشخصية'
   if (appearanceTags.includes(tag)) return 'الشكل'
   if (lifestyleTags.includes(tag)) return 'نمط الحياة'
   if (familyTags.includes(tag)) return 'العائلة'
-  return 'أخرى'
+  return CUSTOM_GROUP_TITLE
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { TagGroup } from '../data/tags'
 
 // زر تاق كبير قابل للتحديد بنقرة واحدة
@@ -60,5 +61,43 @@ export function TagGroupPicker({
         ))}
       </div>
     </section>
+  )
+}
+
+// حقل إضافة صفة/تاق جديد
+export function AddTagField({
+  onAdd,
+  placeholder = 'أضيفي صفة جديدة…'
+}: {
+  onAdd: (tag: string) => void
+  placeholder?: string
+}) {
+  const [value, setValue] = useState('')
+  function submit() {
+    const v = value.trim()
+    if (!v) return
+    onAdd(v)
+    setValue('')
+  }
+  return (
+    <div className="flex gap-2">
+      <input
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') submit()
+        }}
+        placeholder={placeholder}
+        className="flex-1 rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-base outline-none focus:border-brand-500"
+      />
+      <button
+        type="button"
+        onClick={submit}
+        disabled={!value.trim()}
+        className="rounded-2xl bg-brand-700 px-5 text-base font-bold text-white active:scale-95 disabled:opacity-40"
+      >
+        إضافة
+      </button>
+    </div>
   )
 }

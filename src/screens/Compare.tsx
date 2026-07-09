@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { Header, EmptyState, Page } from '../components/ui'
-import { groupOfTag } from '../data/tags'
+import { CUSTOM_GROUP_TITLE, groupOfTag } from '../data/tags'
 import { uniqueTags } from '../lib/scoring'
 import type { Candidate, Review, UserName } from '../types'
 
@@ -125,6 +125,14 @@ export default function Compare() {
           left={<TagList tags={tagsOfGroup(lTags, 'العائلة')} />}
           right={<TagList tags={tagsOfGroup(rTags, 'العائلة')} />}
         />
+        {(tagsOfGroup(lTags, CUSTOM_GROUP_TITLE).length > 0 ||
+          tagsOfGroup(rTags, CUSTOM_GROUP_TITLE).length > 0) && (
+          <Row
+            label={CUSTOM_GROUP_TITLE}
+            left={<TagList tags={tagsOfGroup(lTags, CUSTOM_GROUP_TITLE)} />}
+            right={<TagList tags={tagsOfGroup(rTags, CUSTOM_GROUP_TITLE)} />}
+          />
+        )}
         <FullRow label="صفات مشتركة">
           {shared.length ? (
             <TagList tags={shared} />
