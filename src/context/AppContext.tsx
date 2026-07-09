@@ -32,7 +32,7 @@ interface AppState {
   setUser: (u: UserName) => void
   clearUser: () => void
   groupCode: string
-  syncMode: 'firebase' | 'local'
+  syncMode: 'supabase' | 'local'
 
   candidates: Candidate[]
   reviews: Review[]
@@ -135,7 +135,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
         createdAt: now,
         updatedAt: now
       }
-      await store.addCandidate(candidate)
+      // تحديث تفاؤلي فوري حتى تعمل الشاشة التالية دون انتظار الشبكة
+      setCandidates((prev) =>
+        prev.some((c) => c.id === candidate.id)
+          ? prev
+          : [...prev, candidate]
+      )
+      // الكتابة في الخلفية — لا نُجمّد الواجهة على الشبكة (مهم في الزحام)
+      store
+        .addCandidate(candidate)
+        .catch((e) => console.error('addCandidate failed', e))
       return candidate.id
     },
     [store, user]
@@ -158,14 +167,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
         createdAt: existing?.createdAt ?? now,
         updatedAt: now
       }
-      await store.upsertReview(review)
+      // تحديث تفاؤلي فوري
+      setReviews((prev) => {
+        const idx = prev.findIndex((r) => r.id === review.id)
+        if (idx >= 0) {
+          const copy = [...prev]
+          copy[idx] = review
+          return copy
+        }
+        return [...prev, review]
+      })
+      // الكتابة في الخلفية — الواجهة لا تنتظر الشبكة
+      store
+        .upsertReview(review)
+        .catch((e) => console.error('upsertReview failed', e))
     },
     [store, user, reviews]
   )
 
   const saveRequirements: AppState['saveRequirements'] = useCallback(
     async (r) => {
-      await store.setRequirements(r)
+      setRequirements(r) // تحديث تفاؤلي فوري
+      store
+        .setRequirements(r)
+        .catch((e) => console.error('setRequirements failed', e))
     },
     [store]
   )

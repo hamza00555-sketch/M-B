@@ -34,7 +34,7 @@ export default function UserSelect() {
       </div>
 
       <p className="mt-8 text-center text-xs text-slate-400">
-        {syncMode === 'firebase'
+        {syncMode === 'supabase'
           ? 'المعلومات تتزامن بين الأخوات تلقائيًا'
           : 'يعمل على هذا الجهاز — للمزامنة بين الأجهزة فعّلوا الإعداد'}
       </p>

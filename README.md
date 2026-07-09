@@ -18,7 +18,8 @@
 - **خطة رحلة** تظهر خطة اليوم تلقائيًا حسب التاريخ.
 - **مقارنة بين مرشحتين**، و**الأسئلة الناقصة** مجمّعة.
 - يعمل كـ **PWA** — يُفتح من رابط على الجوال ويُضاف للشاشة الرئيسية بدون متجر.
-- **يعمل فورًا بدون أي إعداد** (تخزين محلي)، ومع **Firebase** يتزامن بين الأجهزة.
+- **المزامنة أونلاين بين الأجهزة تعمل فورًا** عبر **Supabase** — بدون أي إعداد
+  ولا تسجيل دخول (المفاتيح العامة مضمّنة في التطبيق).
 
 ---
 
@@ -43,51 +44,42 @@ npm run preview    # معاينة نسخة الإنتاج محليًا
 
 ---
 
-## 🔄 المزامنة بين الأخوات (Firebase — اختياري)
+## 🔄 المزامنة بين الأخوات (Supabase — جاهزة)
 
-بدون إعداد، يعمل التطبيق على **كل جهاز بمفرده** (تخزين المتصفح). لمشاركة نفس
-البيانات بين أجهزة الأخوات الثلاثة، فعّلي Firebase:
+**المزامنة تعمل أونلاين فورًا بدون أي إعداد.** التطبيق مربوط بقاعدة بيانات
+**Supabase** جاهزة، ومفاتيح الوصول العامة مضمّنة داخل التطبيق. كل ما تحتاجه
+الأخوات الثلاثة: فتح نفس الرابط، واختيار الاسم من الشاشة الأولى — وتتزامن
+المرشحات والآراء والمتطلبات بينهنّ لحظيًا.
 
-1. أنشئي مشروعًا على [Firebase Console](https://console.firebase.google.com) ثم
-   فعّلي **Cloud Firestore**.
-2. من إعدادات المشروع، أنشئي **Web App** وانسخي قيم الإعداد.
-3. انسخي ملف البيئة واملئيه:
+- **مزامنة لحظية** عبر Supabase Realtime.
+- **شبكة أمان لضعف الاتصال:** تحديث دوري كل ٢٠ ثانية وعند رجوع التطبيق للواجهة،
+  فتصل البيانات حتى لو انقطع الاتصال لحظات في الزحام.
+- إن انقطع النت تمامًا، يعمل على الجهاز محليًا (fallback) ويعود للمزامنة عند توفّر الإعداد.
 
-   ```bash
-   cp .env.example .env.local
-   ```
+### الجداول (في مشروع Supabase)
 
-   ```env
-   VITE_FIREBASE_API_KEY=...
-   VITE_FIREBASE_AUTH_DOMAIN=...
-   VITE_FIREBASE_PROJECT_ID=...
-   VITE_FIREBASE_STORAGE_BUCKET=...
-   VITE_FIREBASE_MESSAGING_SENDER_ID=...
-   VITE_FIREBASE_APP_ID=...
-   ```
+`mb_candidates` · `mb_reviews` · `mb_requirements` — كلها مقيّدة بـ `group_code`
+(المجموعة الافتراضية `makkah-2026`)، وعليها RLS وRealtime مفعّلان. الـ SQL كامل
+في [`supabase/schema.sql`](supabase/schema.sql).
 
-4. أعيدي تشغيل `npm run dev`. سيتحوّل التطبيق تلقائيًا إلى وضع المزامنة.
+### ربط مشروع Supabase خاص بكِ (اختياري)
 
-كل البيانات تُحفظ تحت `groups/makkah-2026` — الأخوات الثلاثة يشاركن نفس
-المجموعة، فلا حاجة لتسجيل دخول، فقط يختار كلٌّ اسمه من الشاشة الأولى.
+لو أردتِ استخدام مشروعك الخاص بدل الافتراضي:
 
-### قواعد أمان Firestore (للاستخدام العائلي المغلق)
-
-أبسط إعداد للاستخدام الخاص خلال الرحلة:
-
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /groups/{group}/{document=**} {
-      allow read, write: if true;   // مجموعة عائلية خاصة عبر رابط غير معلن
-    }
-  }
-}
+```bash
+cp .env.example .env.local
 ```
 
-> ملاحظة أمان: هذه القواعد مفتوحة وتعتمد على سرية الرابط. تكفي لاستخدام عائلي
-> قصير. لإغلاق أقوى، استبدليها بـ Firebase Anonymous Auth + رمز مجموعة.
+```env
+VITE_SUPABASE_URL=https://xxxx.supabase.co
+VITE_SUPABASE_ANON_KEY=sb_publishable_...
+```
+
+ثم شغّلي `supabase/schema.sql` في محرّر SQL بمشروعك، وأعيدي تشغيل التطبيق.
+
+> ملاحظة أمان: مفتاح النشر (publishable/anon) عام بطبيعته، والحماية تأتي من
+> سرية الرابط ورمز المجموعة + سياسات RLS. مناسب لاستخدام عائلي خاص وقصير.
+> بعد انتهاء الرحلة يمكن حذف الجداول الثلاثة بسهولة.
 
 ---
 
@@ -107,10 +99,9 @@ service cloud.firestore {
 
 - **Vercel:** ملف `vercel.json` جاهز. ارفعي المستودع و«Import».
 - **Netlify:** ملف `public/_redirects` جاهز. مجلد النشر `dist`.
-- **Firebase Hosting:** `firebase init hosting` واجعلي المجلد `dist` و
-  `rewrites` لكل المسارات إلى `/index.html`.
 
-لا تنسي إضافة متغيرات `VITE_FIREBASE_*` في إعدادات المنصة إن أردتِ المزامنة.
+المزامنة تعمل مباشرة بعد النشر بدون أي متغيرات بيئة (المفاتيح مضمّنة). أضيفي
+`VITE_SUPABASE_*` فقط لو أردتِ مشروع Supabase خاصًا بكِ.
 
 ---
 
@@ -137,23 +128,20 @@ service cloud.firestore {
 ```
 users (ثابتة في الواجهة): أسماء / ليلى / هدى
 
-candidates
-  id, firstName, familyName, motherName?, createdBy, createdAt, updatedAt
+mb_candidates
+  id, group_code, first_name, family_name, mother_name?, created_by,
+  created_at, updated_at
 
-reviews   (رأي مستخدم واحد على مرشحة واحدة)
-  id, candidateId, userName, selectedTags[], impressionText,
-  missingQuestions[], createdAt, updatedAt
+mb_reviews   (رأي مستخدم واحد على مرشحة واحدة)
+  id, group_code, candidate_id, user_name, selected_tags[],
+  impression_text, missing_questions[], created_at, updated_at
 
-requirements (وثيقة واحدة)
-  محمد: { requiredTags[], preferredTags[], negativeTags[] }
-  بكري: { requiredTags[], preferredTags[], negativeTags[] }
+mb_requirements (وثيقة واحدة لكل مجموعة، jsonb)
+  group_code, data { محمد:{requiredTags[],preferredTags[],negativeTags[]},
+                     بكري:{...} }, updated_at
 
 tripPlan  ثابتة في الكود: src/data/tripPlan.ts
 ```
-
-في Firestore:
-`groups/{group}/candidates/*`، `groups/{group}/reviews/*`،
-`groups/{group}/meta/requirements`.
 
 ---
 
@@ -162,15 +150,17 @@ tripPlan  ثابتة في الكود: src/data/tripPlan.ts
 ```
 src/
   data/        التاقات، الأسئلة الجاهزة، خطة الرحلة
-  lib/         firebase، التخزين (محلي/Firestore)، حساب الترشيح
+  lib/         supabase، التخزين (Supabase/محلي)، حساب الترشيح
   context/     حالة التطبيق والإجراءات (AppContext)
   components/   عناصر واجهة مشتركة (أزرار، بطاقات، تاقات)
   screens/      الشاشات: الرئيسية، إضافة، تاقات، تفاصيل، مقارنة، متطلبات…
+supabase/
+  schema.sql   إنشاء الجداول + RLS + Realtime
 ```
 
 ---
 
 ## 🛠️ التقنيات
 
-Vite · React · TypeScript · Tailwind CSS · Firebase Firestore (اختياري) ·
+Vite · React · TypeScript · Tailwind CSS · Supabase (Postgres + Realtime) ·
 vite-plugin-pwa.
